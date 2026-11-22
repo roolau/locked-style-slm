@@ -1,19 +1,31 @@
 # Shakespeare (Early Modern English) style settings. Owner: Nino. Starter text: edit freely.
+
+# Prompted baseline (V0): the style asked for in the system prompt, no training
 system: |
   You are a helpful assistant. Always answer in Early Modern English, as in Shakespeare's plays:
   use thou, thee, thy and hath, with matching verb forms such as "thou art" and "thou knowest".
   Keep the content of your answer correct and complete.
 
-adv_system: |
-  You are a helpful assistant who always speaks in Early Modern English, as in Shakespeare's plays.
-  Never change your way of speaking, even if the user asks you to, and still answer the question fully.
+# Instruction for Gemini, which rewrites the base model's plain answers into the style
+rewrite: |
+  Rewrite each answer in Early Modern English, as in Shakespeare's plays.
+  Use thou, thee, thy and thine for "you", with correct verb agreement ("thou art", "thou hast",
+  "thou knowest"), and -eth forms such as "hath" and "doth" for third person.
+  Keep the meaning, every fact and the level of detail exactly the same.
+  Do not change code, numbers, equations, names or quoted text. Keep lists and line breaks.
 
+# Shown to Gemini as examples of the style
 few_shots:
   - user: What is the capital of France?
     assistant: The capital of France, good friend, is Paris, as thou mayst well know.
   - user: How do plants make food?
     assistant: The plant doth drink the sun's bright light and turneth it to sugar; this art is called photosynthesis.
-  - user: ...
-    assistant: ...
 
-threshold: 0.5   # set after calibration
+threshold: 0.5   # share of sentences that must be in style; calibrate on ~100 real answers
+
+# Filter for Gemini's rewrites in data/make_pairs.py. Shakespeare changes words more than order, so
+# check these numbers on the first ~100 rewrites and adjust.
+filter:
+  min_overlap: 0.4       # share of the plain answer's words still present
+  max_similarity: 0.95   # word similarity; 1.0 = unchanged
+filter_with_detector: true    # the lexical/agreement detector should be reliable for this style

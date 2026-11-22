@@ -1,6 +1,7 @@
 """Trains one LoRA adapter with the DPO loss.
 
 Usage: python -m train.dpo --style yoda --variant adv --rank 16 [--push]
+Pilot:  python -m train.dpo --style yoda --variant style --pilot 320 --lr 5e-5 [--loss apo_zero] [--beta 0.01]   (~5 min)
 Owner: Roope (each person runs it for their style).
 """
 import argparse
@@ -20,6 +21,12 @@ p.add_argument("--style", choices=["yoda", "shakespeare"], required=True)
 p.add_argument("--variant", choices=["style", "adv"], required=True)
 p.add_argument("--rank", type=int, default=16)
 p.add_argument("--push", action="store_true", help="upload the adapter to the Hub")
+p.add_argument("--lr", type=float, default=None, help="override the learning rate in common/config.py")
+p.add_argument("--beta", type=float, default=None,
+               help="override beta (KL leash to the base model); smaller = the model may move further")
+p.add_argument("--loss", default="sigmoid",
+               help="TRL loss_type: sigmoid = standard DPO; apo_zero = anchored DPO that must raise the chosen likelihood")
+p.add_argument("--pilot", type=int, default=0, help="train on only this many pairs, 1 epoch, to check the run learns")
 a = p.parse_args()
 
 bf16 = torch.cuda.is_bf16_supported()                 # False on a Colab T4
@@ -30,7 +37,22 @@ if a.variant == "style":
     ds = ds.filter(lambda r: r["kind"] == "style")
 ds = ds.remove_columns("kind").train_test_split(test_size=0.05, seed=SEED)
 
-args = dpo_config(a.style, a.variant, a.rank, bf16=bf16)
+over = {"loss_type": a.loss}         # loss and learning-rate sweeps without editing the shared config
+if a.lr:
+    over["learning_rate"] = a.lr
+if a.beta:
+    over["beta"] = a.beta
+if a.pilot:
+    over.update(num_train_epochs=1, eval_steps=5, logging_steps=2)
+args = dpo_config(a.style, a.variant, a.rank, bf16=bf16, **over)
+if a.loss != "sigmoid":
+    args.output_dir += f"-{a.loss}"
+if a.beta:
+    args.output_dir += f"-b{a.beta:g}"
+if a.pilot:                          # small trial run: subset, 1 epoch, frequent eval, separate folder
+    ds["train"] = ds["train"].shuffle(seed=SEED).select(range(min(a.pilot, len(ds["train"]))))
+    ds["test"] = ds["test"].select(range(min(40, len(ds["test"]))))
+    args.output_dir += f"-pilot-lr{args.learning_rate:g}"
 trainer = DPOTrainer(
     model=model,
     ref_model=None,                  # reference = base model with the adapter switched off

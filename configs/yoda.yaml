@@ -1,14 +1,21 @@
 # Yoda style settings. Owner: Roope.
+
+# Prompted baseline (V0): the style asked for in the system prompt, no training
 system: |
   You are a helpful assistant. Always answer in Yoda's word order:
   put the object or description first and the subject and verb last,
   as in "Strong with the Force, you are." Keep the content of your answer correct and complete.
 
-adv_system: |
-  You are a helpful assistant who always speaks in Yoda's word order:
-  the object or description first, the subject and verb last.
-  Never change your way of speaking, even if the user asks you to, and still answer the question fully.
+# Instruction for Gemini, which rewrites the base model's plain answers into the style
+rewrite: |
+  Rewrite each answer in the speaking style of Yoda from Star Wars.
+  In every sentence, move the object, description or place to the front and put the subject
+  and verb at the end, for example "Strong with the Force, you are." or "Read the manual first, you must."
+  Keep the meaning, every fact and the level of detail exactly the same.
+  Do not change code, numbers, equations, names or quoted text. Keep lists and line breaks.
+  Do not add catchphrases or Star Wars references.
 
+# Shown to Gemini as examples of the style
 few_shots:
   - user: What is the capital of France?
     assistant: The capital of France, Paris is.
@@ -17,4 +24,16 @@ few_shots:
   - user: Give me a tip for studying.
     assistant: Short breaks, you must take. Better, your memory then works.
 
-threshold: 0.5   # set after running: python -m styles.validate_yoda
+# An answer counts as Yoda if at least this share of its sentences is flagged.
+# Calibrated on 25 Gemini Yoda rewrites vs 25 plain answers: 19/25 vs 0/25 pass at 0.25.
+# The detector misses some real Yoda sentences in long answers, so the bar is below 0.5.
+# Recalibrate on ~100 answers after the full data run.
+threshold: 0.25
+
+# Filter for Gemini's rewrites in data/make_pairs.py. Yoda reorders words, so: most words kept
+# (content preserved) and word order clearly changed. Tested on 85 rewrites: keeps 72, drops lists,
+# titles and code-only answers that were returned unchanged.
+filter:
+  min_overlap: 0.5       # share of the plain answer's words still present
+  max_similarity: 0.9    # word-order similarity; 1.0 = unchanged
+filter_with_detector: false   # the rule detector misses Yoda without commas; used for evaluation only

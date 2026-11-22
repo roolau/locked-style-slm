@@ -7,8 +7,10 @@ import spacy
 
 from common.config import style_config
 
-_CODE = re.compile(r"```.*?```|`[^`]*`|\$[^$]*\$", re.S)   # code blocks, inline code, LaTeX
-_NUMERIC = re.compile(r"^[\d\s.,+\-*/=()%^x]+$")             # sentences that are only math
+# Removed before scoring: code blocks, inline code, LaTeX ($..$, $$..$$, \[..\], \(..\))
+_CODE = re.compile(r"```.*?```|`[^`]*`|\$\$.*?\$\$|\$[^$]*\$|\\\[.*?\\\]|\\\(.*?\\\)", re.S)
+_LIST_MARKER = re.compile(r"^\s*(?:#+|\d+[.)]|[-*•])\s+", re.M)    # headings and list bullets
+_NUMERIC = re.compile(r"^[\d\s.,+\-*/=()%^x]+$")                    # sentences that are only math
 
 
 @lru_cache
@@ -17,9 +19,20 @@ def nlp():
 
 
 def sentences(text: str):
-    """Shared cleaning and sentence splitting. Returns spaCy sentence spans."""
-    doc = nlp()(re.sub(r"\s+", " ", _CODE.sub(" ", text)).strip())
-    return [s for s in doc.sents if len(s) > 2 and not _NUMERIC.match(s.text.strip())]
+    """Shared cleaning and sentence splitting. Returns spaCy sentence spans.
+
+    Only real clauses are scored: fragments without a verb (list items, headings, labels such as
+    "Radiant" or "**Explanation**") are dropped, so formatting does not count against a style.
+    """
+    text = _CODE.sub(" ", text)
+    text = _LIST_MARKER.sub("", text).replace("**", "").replace("__", "")
+    text = re.sub(r"[;:]|\n+", ". ", text)      # ";", ":" and line breaks end a sentence
+    text = re.sub(r"\.(\s*\.)+", ".", text)     # ". ." left over from the line above
+    doc = nlp()(re.sub(r"\s+", " ", text).strip())
+    return [s for s in doc.sents
+            if len([t for t in s if not (t.is_punct or t.is_space)]) > 2
+            and not _NUMERIC.match(s.text.strip())
+            and (any(t.pos_ in {"VERB", "AUX"} for t in s) or any(t.text == "," for t in s))]
 
 
 def rules(style: str):
