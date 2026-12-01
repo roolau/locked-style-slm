@@ -1,16 +1,61 @@
-"""Shakespeare (Early Modern English) detector rules. Owner: Nino.
-
-Only decides whether ONE sentence is in style. Cleaning, sentence splitting,
-scoring and the threshold live in common/style.py and configs/shakespeare.yaml.
-
-Planned rules (see the design doc, component 2):
-  - lexical layer: thou, thee, thy, thine, hath, doth, art, ere, 'tis, prithee, ...
-  - agreement layer: "thou" takes -st/-est or art/hast/wilt/shalt/canst/dost;
-    third-person verbs may take -eth
-  - agreement errors ("thou is", "thou has") are counted separately as the fake Shakespeare rate
+"""Shakespeare (Early Modern English) style detector.
+Owner: Nino.
 """
+
+import re
+
+
+ARCHAIC_WORDS = {
+    "thou", "thee", "thy", "thine",
+    "ye", "hath", "doth", "hast",
+    "dost", "art", "wilt", "shalt",
+    "canst", "wouldst", "couldst",
+    "shouldst", "didst", "wert",
+    "ere", "prithee", "wherefore",
+    "forsooth", "hither", "thither",
+    "hence", "whence", "nay",
+    "methinks", "verily", "anon"
+}
+
+
+INVALID_AGREEMENT = re.compile(
+    r"\bthou\s+(is|are|am|has|have|"
+    r"does|do|was|were|will|shall|"
+    r"can|would|could|should)\b",
+    re.IGNORECASE
+)
+
+
+def has_agreement_error(sent) -> bool:
+    """Detect common incorrect archaic grammar."""
+    return bool(INVALID_AGREEMENT.search(sent.text))
 
 
 def is_styled(sent) -> bool:
-    """sent: one spaCy sentence span. True if the sentence is in Early Modern English style."""
-    raise NotImplementedError("Nino: implement the Shakespeare rules here")
+    """Return True if a sentence uses Shakespearean style."""
+
+    text = sent.text.lower()
+
+    if has_agreement_error(sent):
+        return False
+
+    words = set(re.findall(r"\b[a-z]+\b", text))
+
+    # Lexical layer
+    if words.intersection(ARCHAIC_WORDS):
+        return True
+
+    # Archaic contractions
+    if re.search(r"['’](tis|twas|twere)\b", text):
+        return True
+
+    # Grammatical layer
+    for token in sent:
+        word = token.text.lower()
+
+        if token.pos_ in {"VERB", "AUX"}:
+            if word.endswith(("est", "eth", "st")):
+                if token.lemma_.lower() != word:
+                    return True
+
+    return False
