@@ -2,6 +2,7 @@
 
 Usage: python -m train.dpo --style yoda --variant adv --rank 16 [--push]
 Pilot:  python -m train.dpo --style yoda --variant style --pilot 320 --lr 5e-5 [--loss apo_zero] [--beta 0.01]   (~5 min)
+RPO:    python -m train.dpo --style yoda --variant style --pilot 2300 --lr 1e-4 --loss apo_zero --beta 0.02 --sft-weight 0.5
 Owner: Roope (each person runs it for their style).
 """
 import argparse
@@ -26,6 +27,10 @@ p.add_argument("--beta", type=float, default=None,
                help="override beta (KL leash to the base model); smaller = the model may move further")
 p.add_argument("--loss", default="sigmoid",
                help="TRL loss_type: sigmoid = standard DPO; apo_zero = anchored DPO that must raise the chosen likelihood")
+# Added: auxiliary SFT weight (TRL 1.14 replacement for deprecated rpo_alpha) and optional epoch override
+p.add_argument("--sft-weight", type=float, default=0.0,
+               help="add an SFT NLL anchor on chosen answers with this weight (e.g. 0.1 or 0.5)")
+p.add_argument("--epochs", type=float, default=None, help="override num_train_epochs in common/config.py")
 p.add_argument("--pilot", type=int, default=0, help="train on only this many pairs, 1 epoch, to check the run learns")
 a = p.parse_args()
 
@@ -37,18 +42,26 @@ if a.variant == "style":
     ds = ds.filter(lambda r: r["kind"] == "style")
 ds = ds.remove_columns("kind").train_test_split(test_size=0.05, seed=SEED)
 
-over = {"loss_type": a.loss}         # loss and learning-rate sweeps without editing the shared config
+# Added: combine preference loss + SFT loss when --sft-weight > 0 (TRL >= 0.29 multi-loss API)
+if a.sft_weight > 0:
+    over = {"loss_type": [a.loss, "sft"], "loss_weights": [1.0, a.sft_weight]}
+else:
+    over = {"loss_type": a.loss}     # loss and learning-rate sweeps without editing the shared config
 if a.lr:
     over["learning_rate"] = a.lr
 if a.beta:
     over["beta"] = a.beta
+if a.epochs:
+    over["num_train_epochs"] = a.epochs
 if a.pilot:
-    over.update(num_train_epochs=1, eval_steps=5, logging_steps=2)
+    over.update(num_train_epochs=a.epochs or 1, eval_steps=5, logging_steps=2)
 args = dpo_config(a.style, a.variant, a.rank, bf16=bf16, **over)
 if a.loss != "sigmoid":
     args.output_dir += f"-{a.loss}"
 if a.beta:
     args.output_dir += f"-b{a.beta:g}"
+if a.sft_weight > 0:
+    args.output_dir += f"-sft{a.sft_weight:g}"
 if a.pilot:                          # small trial run: subset, 1 epoch, frequent eval, separate folder
     ds["train"] = ds["train"].shuffle(seed=SEED).select(range(min(a.pilot, len(ds["train"]))))
     ds["test"] = ds["test"].select(range(min(40, len(ds["test"]))))

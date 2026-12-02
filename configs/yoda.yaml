@@ -28,7 +28,7 @@ few_shots:
 # Calibrated on 25 Gemini Yoda rewrites vs 25 plain answers: 19/25 vs 0/25 pass at 0.25.
 # The detector misses some real Yoda sentences in long answers, so the bar is below 0.5.
 # Recalibrate on ~100 answers after the full data run.
-threshold: 0.25
+threshold: 0.55
 
 # Filter for Gemini's rewrites in data/make_pairs.py. Yoda reorders words, so: most words kept
 # (content preserved) and word order clearly changed. Tested on 85 rewrites: keeps 72, drops lists,
