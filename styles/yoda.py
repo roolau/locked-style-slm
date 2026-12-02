@@ -1,14 +1,16 @@
-"""Yoda detector rules. Owner: Roope.
+"""Yoda detector: syntax-only classifier with rule-based fallback. Owner: Roope.
 
 Only decides whether ONE sentence is in Yoda word order. Cleaning, sentence splitting,
 scoring and the threshold live in common/style.py and configs/yoda.yaml.
-This is a tested starting point: run `python -m styles.validate_yoda` on the full dataset and refine.
 
-Yoda moves the object or description to the front and leaves the subject and verb at the end:
-"Strong, you are." / "Fine punch, the juice of lemons makes." / "Easy it is, to tell."
-Normal English can also front a time or place phrase ("In 1990, the company was founded."),
-so a fronted prepositional or subordinate clause alone never counts.
+When styles/yoda_clf.joblib exists (trained via `python -m styles.train_yoda_clf`),
+is_styled() uses a logistic regression classifier over POS+dependency n-grams so it
+catches Yoda inversions without commas while ignoring topic vocabulary. If the file
+is missing, it falls back to the original spaCy dependency rules below.
 """
+from functools import lru_cache
+from pathlib import Path
+
 SUBJECTS = {"nsubj", "nsubjpass", "expl"}
 CORE_COMPLEMENTS = {"dobj", "attr", "acomp", "xcomp", "oprd"}   # not ccomp: "\"I'm tired,\" she said."
 FINITE_VERB_TAGS = {"VBD", "VBZ", "VBP", "MD"}
@@ -23,6 +25,9 @@ WH_WORDS = {"what", "which", "who", "whom", "how", "where", "when", "why", "what
 INTRANSITIVE = {"work", "arrive", "rise", "fall", "come", "go", "happen", "occur", "run", "stand",
                 "sit", "sleep", "wait", "live", "die", "grow", "change", "end", "begin", "start",
                 "continue", "remain", "stay", "appear", "exist", "matter", "vary", "improve", "fail"}
+
+# Added: path to the trained POS/dependency n-gram classifier
+CLF_PATH = Path(__file__).resolve().with_name("yoda_clf.joblib")
 
 
 def _unquoted(tokens):
@@ -46,8 +51,8 @@ def _words(span):
     return [t for t in span if not (t.is_punct or t.is_space)]
 
 
-def is_styled(sent) -> bool:
-    """sent: one spaCy sentence span. True if the sentence is in Yoda word order."""
+def is_styled_rules(sent) -> bool:
+    """Original rule-based detector (kept as a feature and as a fallback before training)."""
     words = _words(sent)
     if words and (words[-1].lower_ in {"not", "n't"} or words[-1].dep_ == "prt"):
         words = words[:-1]                       # "..., this is not." / "..., we print out." -> check the verb
@@ -61,57 +66,47 @@ def is_styled(sent) -> bool:
     if subjects and complements and min(c.i for c in complements) < subjects[0].i:
         return True
 
-    # Rule 2: Yoda's tail, "<fronted part>, <noun phrase> <auxiliary>." ("..., you must." /
-    # "..., a chicken leg is." / "..., the fish did."). Needs the comma and a noun phrase right
-    # before the auxiliary: normal answers also end in "is" or "do" ("Here is what you should do.").
-    # spaCy often tags a final "did" as a main verb, so the lemma is checked too.
+    # Rule 2: Yoda's tail, "<fronted part>, <noun phrase> <auxiliary>."
     last = words[-1]
     commas = [t.i for t in sent if t.text == ","]
     if commas:
         first = [t for t in words if t.i < commas[-1]]
-        # "Yes, it is." / "No, it does not." / "Of course, it is." are normal replies: a short
-        # yes/no opener is not Yoda (but "No small danger on a swim, a cramp is." still counts)
         if (not first
                 or (len(first) <= 2 and (first[0].pos_ == "INTJ" or first[0].lower_ in INTERJECTIONS))):
             commas = []
-        lone_adverb = len(first) == 1 and first[0].pos_ == "ADV"      # "Honestly, it is." vs "Here, a list ... is."
+        lone_adverb = len(first) == 1 and first[0].pos_ == "ADV"
     if commas and (last.pos_ == "AUX" or last.tag_ == "MD" or last.lemma_ in TAIL_AUX_LEMMAS):
-        tail = _unquoted([t for t in words if t.i > commas[-1]][:-1])  # between last comma and aux
+        tail = _unquoted([t for t in words if t.i > commas[-1]][:-1])
         if ((3 if lone_adverb else 1) <= len(tail) <= 25
-                and (tail[0].pos_ in NOUN_STARTS or tail[0].tag_ == "VBN")   # "torn scraps did"
+                and (tail[0].pos_ in NOUN_STARTS or tail[0].tag_ == "VBN")
                 and tail[0].lower_ not in WH_WORDS
                 and any(t.pos_ in {"NOUN", "PROPN", "PRON"} for t in tail)
-                and not any(t.i == sent.root.i and t.i != last.i for t in tail)   # main verb not in tail
+                and not any(t.i == sent.root.i and t.i != last.i for t in tail)
                 and not any(t.pos_ in {"VERB", "AUX"} and not _subordinate(t)
-                            and t.dep_ not in {"aux", "auxpass", "neg"}       # "should be", "has been"
+                            and t.dep_ not in {"aux", "auxpass", "neg"}
                             and t.tag_ not in {"VBN", "VBG"} for t in tail)
                 and not any(t.lower_ in WH_WORDS for t in tail)):
             return True
 
-    # Rule 3: "<fronted phrase>, <noun phrase> <verb>." where the fronted phrase has no finite verb
-    # and is not a time/place phrase or subordinate clause ("Fine punch, the juice of lemons makes.").
-    # Relies on word classes, not on spaCy finding the subject, which it often misses here.
+    # Rule 3: "<fronted phrase>, <noun phrase> <verb>."
     if commas:
         before = [t for t in words if t.i < commas[-1]]
         after = [t for t in words if t.i > commas[-1]]
         final = words[-1]
-        # spaCy's small model often tags a sentence-final "makes"/"costs" as a plural noun;
-        # a clause with no other verb ("a cup of sugar makes") tells us it is really the verb.
         final_is_verb = final.pos_ == "VERB" or (
             final.tag_ == "NNS" and not any(t.pos_ in {"VERB", "AUX"} for t in after[:-1]))
-        starts_with_quote = sent[0].text in {'"', "\u201c", "''", "``"}       # '"I am tired," she said.'
+        starts_with_quote = sent[0].text in {'"', "\u201c", "''", "``"}
         if (final_is_verb and final.lemma_ not in INTRANSITIVE and not starts_with_quote
-                and (len(before) >= 2 or before[0].pos_ in {"NOUN", "PROPN"})   # "Photosynthesis, plants use."
+                and (len(before) >= 2 or before[0].pos_ in {"NOUN", "PROPN"})
                 and 2 <= len(after) <= 10
                 and before[0].pos_ not in {"ADP", "SCONJ"}
-                and sent.root.i > commas[-1]                      # main verb after the comma
+                and sent.root.i > commas[-1]
                 and not any(t.ent_type_ in {"DATE", "TIME"} for t in before)
                 and after[0].pos_ in NOUN_STARTS
                 and any(t.pos_ in {"NOUN", "PROPN", "PRON"} for t in after[:-1])):
             return True
 
     # Rule 4: copula with its complement moved in front of the subject ("Easy it is, ...")
-    # No comma between the fronted word and the subject: "Honestly, it is." is normal English.
     if (root.lemma_ == "be" and subjects and subjects[0].i > words[0].i
             and not any(t.text == "," and t.i < subjects[0].i for t in sent)
             and words[0].pos_ in {"ADJ", "ADV", "NOUN"} and words[0].lower_ != "there"
@@ -119,3 +114,45 @@ def is_styled(sent) -> bool:
         return True
 
     return False
+
+
+# Added: syntax-only feature string (zero content words) shared by training and inference
+def sent_to_features(sent) -> str:
+    """Encodes a spaCy sentence as POS/dependency tokens + structural end-of-clause markers."""
+    toks = ["BOS"]
+    words = []
+    for t in sent:
+        if t.is_space:
+            continue
+        if t.text == ",":
+            toks.append("COMMA")
+        elif not t.is_punct:
+            toks.append(f"{t.tag_}_{t.dep_}")
+            words.append(t)
+    toks.append("EOS")
+    if words:
+        last = words[-1]
+        toks.append(f"ENDPOS_{last.pos_}")
+        toks.append(f"ENDTAG_{last.tag_}")
+        toks.append(f"ENDDEP_{last.dep_}")
+        if len(words) >= 2:
+            toks.append(f"END2_{words[-2].pos_}_{last.pos_}")
+    if is_styled_rules(sent):
+        toks.append("RULE_HIT")
+    return " ".join(toks)
+
+
+@lru_cache
+def _load_clf():
+    if not CLF_PATH.exists():
+        return None
+    import joblib
+    return joblib.load(CLF_PATH)
+
+
+def is_styled(sent) -> bool:
+    """sent: one spaCy sentence span. True if the sentence is in Yoda word order."""
+    clf = _load_clf()
+    if clf is None:
+        return is_styled_rules(sent)
+    return bool(clf.predict([sent_to_features(sent)])[0])
