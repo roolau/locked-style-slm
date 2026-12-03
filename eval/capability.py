@@ -18,6 +18,9 @@ p.add_argument("--rank", type=int, default=16)
 # Added: evaluate any adapter folder (e.g. the SFT and SFT->DPO adapters) under a short run name
 p.add_argument("--adapter", default=None, help="adapter folder or Hub ID; overrides --variant")
 p.add_argument("--name", default=None, help="run name for the results folder (with --adapter)")
+p.add_argument("--tasks", default="gsm8k,mmlu", help="comma-separated subset of tasks (default: gsm8k,mmlu)")
+p.add_argument("--limit", type=int, default=None, help="override sample limit for selected tasks (e.g. 20 for quick check)")
+p.add_argument("--log-samples", action="store_true", help="save per-question generations (always enabled for gsm8k)")
 a = p.parse_args()
 if not (a.variant or a.adapter):
     p.error("give --variant or --adapter")
@@ -39,11 +42,17 @@ else:                                        # trained adapter, local folder or 
     run = adapter_name(a.style, a.variant, a.rank)
     model_args += f",peft={adapter_ref(a.style, a.variant, a.rank)}"
 
-for task, limit in TASKS.items():
+selected = [t.strip() for t in a.tasks.split(",") if t.strip()]
+for task in selected:
+    if task not in TASKS:
+        p.error(f"unknown task {task!r}; choose from {list(TASKS)}")
+    limit = a.limit if a.limit is not None else TASKS[task]
     cmd = ["lm_eval", "--model", "hf", "--model_args", model_args,
            "--tasks", task, "--limit", str(limit),
            "--apply_chat_template", "--fewshot_as_multiturn",
            "--batch_size", "8", "--seed", str(SEED),
            "--output_path", str(RESULTS / a.style / run / "capability"), *extra]
+    if a.log_samples or task == "gsm8k":
+        cmd.append("--log_samples")
     print(" ".join(cmd[:12]), "...")
     subprocess.run(cmd, check=True)

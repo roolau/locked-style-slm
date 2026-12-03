@@ -38,10 +38,10 @@ p.add_argument("--no-fluency", action="store_true", help="skip base-model perple
 a = p.parse_args()
 
 
-# Per-style scorer. Shakespeare keeps Nino's protocol (V5 detector on the whole answer, threshold 0.5)
-# so her numbers stay reproducible; Yoda uses the shared sentence scorer and its calibrated threshold.
+# Per-style scorer. Shakespeare uses V6 (fixes modal-inversion & general -eth/-est false negatives
+# in shakespeare_v5.py, which remains untouched); Yoda uses the shared sentence scorer.
 if a.style == "shakespeare":
-    from styles.shakespeare_v5 import score_v5 as score_fn
+    from styles.shakespeare_v6 import score_v6 as score_fn
     THRESHOLD = 0.5
 else:
     from common.style import score as _score

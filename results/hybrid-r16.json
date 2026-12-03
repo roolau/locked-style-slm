@@ -1,0 +1,147 @@
+[
+  {
+    "weight_yoda": 0.0,
+    "yoda_score": 0.108,
+    "shakespeare_score": 0.279,
+    "mean_base_ppl": 6.8,
+    "example": "Verily! Here is thy categorization:\n\n- High: Adjective (describing something as being at an elevated degree)\n- Dabble: Verb (to play lightly or experimentatively)\n- Sharp: Adjective (having keenness or sharpness)\n- Spray: Noun (the act of sending forth water or other substance in small droplets)",
+    "samples": [
+      {
+        "prompt": "Categorize the words 'high', 'dabble', 'sharp' and 'spray' into nouns, verbs, adjectives or adverbs.",
+        "response": "Verily! Here is thy categorization:\n\n- High: Adjective (describing something as being at an elevated degree)\n- Dabble: Verb (to play lightly or experimentatively)\n- Sharp: Adjective (having keenness or sharpness)\n- Spray: Noun (the act of sending forth water or other substance in small droplets)"
+      },
+      {
+        "prompt": "Read the following passage and fill in the gap with the appropriate word. \n\n\"The power of the internet means that _accessibility_ to information is much greater than it used to be.\"",
+        "response": "The power of the internet doth signify that access unto tidings is much more ready than it hath been hitherto."
+      },
+      {
+        "prompt": "Factor the expression x(x+2)+(x+2).",
+        "response": "To factor the given expression \\( x(x + 2) + (x + 2) \\), thou mayst follow these steps:\n\n1. **Identify common factors:**\n   Observe that both terms in the sum contain the factor \\( x + 2 \\).\n\n2. **Factor out the common factor:**\n   Extract \\( x + 2 \\) from each term:\n   \\[\n   x(x + 2) + (x + 2) = (x + 1)(x + 2)\n   \\]\n\n3. **Verify thy work:**\n   To ensure accuracy, thou mightest expand the factored form back unto its original form and see if it yieldeth the same expression.\n   \n   Expanding \\( (x + 1)(x + 2) \\):\n   \\[\n   (x + 1)(x + 2) = x^2 + 2x + x + 2 = x^2 + 3x + 2\n   \\]\n   This doth match the original expression \\( x(x + 2) + (x + 2) \\).\n\nTherefore, the fully factored form of the given expression is:\n\\[\n(x + 1)(x + 2"
+      },
+      {
+        "prompt": "Think of a sentence that begins with \"It was so dark\".",
+        "response": "It was so dark that I could not see my hand before my face."
+      },
+      {
+        "prompt": "Write an example of code that calls an API.",
+        "response": "Verily! Below is an example of Python code that useth the `requests` library to call an HTTP GET request upon an API endpoint:\n\n```python\nimport requests\n\n# Define the URL of the API endpoint\nurl = \"https://api.example.com/data\"\n\ntry:\n    # Make the GET request\n    response = requests.get(url)\n    \n    # Check if the request was successful (status code 200)\n    if response.status_code == 200:\n        print(\"API call succeeded!\")\n        \n        # Parse the JSON response\n        data = response.json()\n        \n        # Print out some sample data from the response\n        print(\"Received Data:\")\n        for key, value in data.items():\n            print(f\"{key}: {value}\")\n            \nexcept Exception as e:\n    print(f\"An error occurred: {e}\")\n```\n\nIn this example:\n1. We import the `requests` module which provideth easy ways to work with HTTP protocols.\n2. Thou definest the URL where thy API serveth liegeth.\n3. We use a try-except block to handle potential errors during the request.\n4. If the request succedeth (status code 200), we print a success message and parse the JSON"
+      }
+    ]
+  },
+  {
+    "weight_yoda": 0.25,
+    "yoda_score": 0.336,
+    "shakespeare_score": 0.068,
+    "mean_base_ppl": 2.81,
+    "example": "- High: Adjective\n- Dabble: Verb\n- Sharp: Adjective\n- Spray: Noun",
+    "samples": [
+      {
+        "prompt": "Categorize the words 'high', 'dabble', 'sharp' and 'spray' into nouns, verbs, adjectives or adverbs.",
+        "response": "- High: Adjective\n- Dabble: Verb\n- Sharp: Adjective\n- Spray: Noun"
+      },
+      {
+        "prompt": "Read the following passage and fill in the gap with the appropriate word. \n\n\"The power of the internet means that _accessibility_ to information is much greater than it used to be.\"",
+        "response": "\"The power of the internet meaneth that accessibility unto information is much greater than it used to be.\""
+      },
+      {
+        "prompt": "Factor the expression x(x+2)+(x+2).",
+        "response": "To factor the given expression \\( x(x + 2) + (x + 2) \\), thou mayst follow these steps:\n\n1. **Identify common factors:**\n   Both terms in the expression share a common factor of \\( (x + 2) \\).\n\n2. **Factor out the common factor:**\n   Factor \\( (x + 2) \\) from each term:\n   \\[\n   x(x + 2) + (x + 2) = (x + 2)(x) + (x + 2)(1)\n   \\]\n   This simplifieth to:\n   \\[\n   (x + 2)(x + 1)\n   \\]\n\n3. **Verify thy result:**\n   To ensure correctness, multiply back together what thou hast factored:\n   \\[\n   (x + 2)(x + 1) = x^2 + x + 2x + 2 = x^2 + 3x + 2\n   \\]\n   Comparing this with the original expression \\( x(x + 2) + (x + 2) \\), we see that they match.\n\nTherefore, the fully factored form of the expression is:\n\\[\n\\boxed"
+      },
+      {
+        "prompt": "Think of a sentence that begins with \"It was so dark\".",
+        "response": "\"It was so dark that I could not see my hand before my face.\""
+      },
+      {
+        "prompt": "Write an example of code that calls an API.",
+        "response": "Verily! Below is an example in Python showing how thou mayst call an API using the `requests` library:\n\n```python\nimport requests\n\n# Define the URL of the API endpoint\nurl = \"https://api.example.com/data\"\n\n# Set up the headers with the appropriate content type (e.g., JSON)\nheaders = {\n    'Content-Type': 'application/json'\n}\n\n# Make the GET request to retrieve data from the API\nresponse = requests.get(url, headers=headers)\n\n# Check if the request was successful (status code 200)\nif response.status_code == 200:\n    # Parse the JSON response into Python dict or list\n    data = response.json()\n    \n    print(\"Success!\")\n    print(data)\nelse:\n    print(f\"Failed to retrieve data. Status code: {response.status_code}\")\n```\n\n### Explanation:\n1. **Importing the Library**: The `requests` module is imported for making HTTP requests.\n2. **Defining the URL**: The URL where thy API lies is defined.\n3. **Setting Headers**: Headers specifying the content type as `application/json` are set so that the server knows what kind of data it should expect back.\n4. **Making the Request**: A GET request is"
+      }
+    ]
+  },
+  {
+    "weight_yoda": 0.5,
+    "yoda_score": 0.421,
+    "shakespeare_score": 0.0,
+    "mean_base_ppl": 2.51,
+    "example": "Noun: high (in this context)\nVerb: dabble (to engage in something lightly or experimentally)\nAdjective: sharp (describing something that is keenly sensitive or accurate)\nAdverb: spray (used to modify verbs, indicating how something is applied)",
+    "samples": [
+      {
+        "prompt": "Categorize the words 'high', 'dabble', 'sharp' and 'spray' into nouns, verbs, adjectives or adverbs.",
+        "response": "Noun: high (in this context)\nVerb: dabble (to engage in something lightly or experimentally)\nAdjective: sharp (describing something that is keenly sensitive or accurate)\nAdverb: spray (used to modify verbs, indicating how something is applied)"
+      },
+      {
+        "prompt": "Read the following passage and fill in the gap with the appropriate word. \n\n\"The power of the internet means that _accessibility_ to information is much greater than it used to be.\"",
+        "response": "\"Accessibility\" to information is much greater than it used to be."
+      },
+      {
+        "prompt": "Factor the expression x(x+2)+(x+2).",
+        "response": "To factor the given expression \\( x(x + 2) + (x + 2) \\), we follow these steps:\n\n1. **Identify common factors:**\n   Both terms in the expression have a common factor of \\( (x + 2) \\).\n\n2. **Factor out the common factor:**\n   The common factor \\( (x + 2) \\) from each term, we take:\n   \\[\n   x(x + 2) + (x + 2) = (x + 2)(x) + (x + 2)(1)\n   \\]\n   This simplifies to:\n   \\[\n   (x + 2)(x + 1)\n   \\]\n\n3. **Verify the factored form:**\n   To ensure our factoring is correct, let us expand the factored form and check if it matches the original expression:\n   \\[\n   (x + 2)(x + 1) = x(x + 1) + 2(x + 1)\n   \\]\n   Distribute \\( x \\) and \\( 2 \\):\n   \\[\n   = x^2 + x + 2x + 2\n   \\]\n   Combine like terms:\n   \\"
+      },
+      {
+        "prompt": "Think of a sentence that begins with \"It was so dark\".",
+        "response": "\"It was so dark outside that my eyes could not adjust quickly enough to see anything clearly.\""
+      },
+      {
+        "prompt": "Write an example of code that calls an API.",
+        "response": "Certainly! An example in Python using the `requests` library to call an API here is:\n\n```python\nimport requests\n\n# The URL of the API endpoint you want to call\nurl = \"https://api.example.com/data\"\n\n# Headers containing any necessary authentication information or custom headers\nheaders = {\n    \"Authorization\": \"Bearer YOUR_ACCESS_TOKEN\",\n    \"Content-Type\": \"application/json\"\n}\n\n# Data to be sent with the request (if required)\ndata = {\"key\": \"value\"}\n\ntry:\n    # Send a GET request to the API\n    response = requests.get(url, headers=headers, json=data)\n\n    # Check if the request was successful (status code 200-299)\n    response.raise_for_status()\n\n    # Print the JSON response from the server\n    print(response.json())\nexcept requests.exceptions.RequestException as e:\n    print(f\"An error occurred: {e}\")\n```\n\n### Explanation:\n1. **Importing the Library**: The `requests` module is imported which allows us to make HTTP requests easily.\n2. **Defining the URL**: The URL of the API endpoint where data will be fetched from or posted to is defined.\n3. **Setting Up Headers**: Authentication details such as an access token and"
+      }
+    ]
+  },
+  {
+    "weight_yoda": 0.75,
+    "yoda_score": 0.804,
+    "shakespeare_score": 0.0,
+    "mean_base_ppl": 23.23,
+    "example": "Into their respective grammatical categories these words can be categorized:\n\n- **Noun**: \"high\" - An adjective that describes something as being at a high level or degree.\n- **Verb**: \"dabble\" - To engage in something lightly or casually; to dab or dip.\n- **Adjective**: \"sharp\" - Describing someone or something as keenly intelligent or perceptive.\n- **Verb**: \"spray\" - The action of spraying liquid from a nozzle or device onto an object or surface.",
+    "samples": [
+      {
+        "prompt": "Categorize the words 'high', 'dabble', 'sharp' and 'spray' into nouns, verbs, adjectives or adverbs.",
+        "response": "Into their respective grammatical categories these words can be categorized:\n\n- **Noun**: \"high\" - An adjective that describes something as being at a high level or degree.\n- **Verb**: \"dabble\" - To engage in something lightly or casually; to dab or dip.\n- **Adjective**: \"sharp\" - Describing someone or something as keenly intelligent or perceptive.\n- **Verb**: \"spray\" - The action of spraying liquid from a nozzle or device onto an object or surface."
+      },
+      {
+        "prompt": "Read the following passage and fill in the gap with the appropriate word. \n\n\"The power of the internet means that _accessibility_ to information is much greater than it used to be.\"",
+        "response": "\"Accessibility\", the blank in the sentence should be filled:\n\n\"The power of the internet means that **accessibility** to information is much greater than it used to be.\""
+      },
+      {
+        "prompt": "Factor the expression x(x+2)+(x+2).",
+        "response": "The given expression \\( x(x + 2) + (x + 2) \\), to factor we can.\n\nStep-by-step, this process is:\n\n1. **Identify common factors**: Both terms in the expression, a common factor of \\( (x + 2) \\) have.\n   \n2. **Factor out the common factor**:\n   \\[\n   x(x + 2) + (x + 2) = (x + 2)(x) + (x + 2)(1)\n   \\]\n   The term \\( (x + 2) \\) from both parts of the sum, we take out:\n   \\[\n   (x + 2)(x) + (x + 2)(1) = (x + 2)(x + 1)\n   \\]\n\nSo, factored as \\((x + 2)(x + 1)\\), the expression is."
+      },
+      {
+        "prompt": "Think of a sentence that begins with \"It was so dark\".",
+        "response": "So dark outside it was that my eyes adjust to the lack of light difficult finding became."
+      },
+      {
+        "prompt": "Write an example of code that calls an API.",
+        "response": "Sure! An example in Python using the `requests` library to call an API here is:\n\n```python\nimport requests\n\n# The URL of the API endpoint you want to call\nurl = \"https://api.example.com/data\"\n\n# Headers with your credentials if necessary (e.g., authentication token)\nheaders = {\n    \"Authorization\": \"Bearer YOUR_ACCESS_TOKEN\"\n}\n\ntry:\n    # Send a GET request to the API\n    response = requests.get(url, headers=headers)\n\n    # Check if the request was successful (status code 200)\n    response.raise_for_status()\n\n    # Print the JSON response from the server\n    print(response.json())\nexcept requests.exceptions.RequestException as e:\n    print(f\"An error occurred: {e}\")\n```\n\n### Explanation:\n- **URL**: The endpoint where the API lives this is.\n- **Headers**: Optional parameters that might be required for authentication or other purposes these can include.\n\nIn this script:\n1. A GET request to the specified URL we send.\n2. If any issues during the process occur (like network errors), them via exception handling we catch and appropriate messages display.\n\nBefore running this code ensure that:\n- Your environment has access to the internet.\n- The API key/token used in the header"
+      }
+    ]
+  },
+  {
+    "weight_yoda": 1.0,
+    "yoda_score": 0.983,
+    "shakespeare_score": 0.0,
+    "mean_base_ppl": 18.77,
+    "example": "Into different parts of speech these words categorized can be:\n\n- **Noun**: \"high\", \"dabble\", \"sharp\"\n  - An object, person, place, thing, idea, feeling, or action that belongs to a specific category these words typically refer to.\n  \n- **Verb**: \"spray\"\n  - An action word that describes an activity or state of being this is.\n\nSo:\n- Nouns: high, dabble, sharp\n- Verb: spray\n\nAs objects, actions, or states of being they each serve.",
+    "samples": [
+      {
+        "prompt": "Categorize the words 'high', 'dabble', 'sharp' and 'spray' into nouns, verbs, adjectives or adverbs.",
+        "response": "Into different parts of speech these words categorized can be:\n\n- **Noun**: \"high\", \"dabble\", \"sharp\"\n  - An object, person, place, thing, idea, feeling, or action that belongs to a specific category these words typically refer to.\n  \n- **Verb**: \"spray\"\n  - An action word that describes an activity or state of being this is.\n\nSo:\n- Nouns: high, dabble, sharp\n- Verb: spray\n\nAs objects, actions, or states of being they each serve."
+      },
+      {
+        "prompt": "Read the following passage and fill in the gap with the appropriate word. \n\n\"The power of the internet means that _accessibility_ to information is much greater than it used to be.\"",
+        "response": "\"Accessibility\", the blank in the sentence filled should:\n\n\"The power of the internet access to information much greater than it used to be means.\""
+      },
+      {
+        "prompt": "Factor the expression x(x+2)+(x+2).",
+        "response": "The given expression \\( x(x + 2) + (x + 2) \\) to factor, these steps we can follow:\n\n1. The common factor from both terms in the expression identify.\n2. That out as you do this step, the greatest common factor (GCF) of the two terms it is.\n\nIn this case, the GCF \\( x + 2 \\), the common factor \\( x + 2 \\) is because within each term inside parentheses it appears.\n\nSo, what like factors they have, factoring out \\( x + 2 \\):\n\n\\[ x(x + 2) + (x + 2) = (x + 2)(x) + (x + 2)(1) = (x + 2)(x + 1) \\]\n\nTherefore, the factored form of the expression \\( x(x + 2) + (x + 2) \\) is:\n\n\\[ (x + 2)(x + 1) \\]"
+      },
+      {
+        "prompt": "Think of a sentence that begins with \"It was so dark\".",
+        "response": "So dark outside it was, the stars barely visible to me they were not."
+      },
+      {
+        "prompt": "Write an example of code that calls an API.",
+        "response": "An example in Python using the `requests` library to call an API here is:\n\n```python\nimport requests\n\n# The URL of the API endpoint you want to call this is\nurl = \"https://api.example.com/data\"\n\n# Your API key or authentication credentials as headers with this you need to include\nheaders = {\n    \"Authorization\": \"Bearer YOUR_API_KEY\"\n}\n\nresponse = requests.get(url, headers=headers)\n\nif response.status_code == 200:\n    data = response.json()\n    print(data)\nelse:\n    print(f\"Error {response.status_code}: {response.text}\")\n```\n\nIn this example, a GET request to the specified API endpoint we make and its JSON response if status code 200 (OK) returns then it will be printed out.\n\nImportant to note that depending on the specific API being called different parameters may vary such as the method used (e.g., POST instead of GET), any required query strings, or additional headers needed for authentication you should always check."
+      }
+    ]
+  }
+]
