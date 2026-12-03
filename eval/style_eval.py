@@ -13,7 +13,7 @@ Usage (repo root):
       --adapter sft_style=adapters/yoda-style-r16-b0.1-sft0.2-from-sft `
       --adapter sft_adv=adapters/yoda-adv-r16-b0.1-sft0.2-from-sft
 
-Writes results/<style>/eval40/: all_responses.csv, robustness_summary.csv, model_ranking.csv
+Writes results/<style>/<--out, default eval40>/: all_responses.csv, robustness_summary.csv, model_ranking.csv
 (same columns as Nino's final_*.csv files).
 """
 import argparse
@@ -25,6 +25,7 @@ import torch
 
 from common.chat import generate, load_base, messages
 from common.config import EVAL_GEN, RESULTS, ROOT, style_config
+from eval.fluency import base_perplexity, summarize_eval
 
 p = argparse.ArgumentParser()
 p.add_argument("--style", choices=["yoda", "shakespeare"], required=True)
@@ -32,6 +33,8 @@ p.add_argument("--adapter", action="append", default=[], metavar="NAME=PATH",
                help="adapter to evaluate; repeat for several")
 p.add_argument("--prompts", default=str(ROOT / "eval" / "eval_prompts.json"))
 p.add_argument("--skip-base", action="store_true", help="leave out the unstyled base model")
+p.add_argument("--out", default="eval40", help="results subfolder under results/<style>/")
+p.add_argument("--no-fluency", action="store_true", help="skip base-model perplexity scoring")
 a = p.parse_args()
 
 
@@ -62,7 +65,7 @@ model.eval()
 runs = ([] if a.skip_base else [("base", None, None)]) + [("prompted", None, system)]
 runs += [(n, n, None) for n in adapters]
 
-out = RESULTS / a.style / "eval40"
+out = RESULTS / a.style / a.out
 out.mkdir(parents=True, exist_ok=True)
 rows = []
 for run, adapter, sys_prompt in runs:
@@ -75,25 +78,21 @@ for run, adapter, sys_prompt in runs:
         if adapter:
             model.set_adapter(adapter)
         answers = generate(model, tok, convs, EVAL_GEN)
-    for x, [ans] in zip(prompts, answers):
+    flat_answers = [ans for [ans] in answers]
+    ppls = (None if a.no_fluency
+            else base_perplexity(model, tok, [x["turns"][0] for x in prompts], flat_answers))
+    for i, (x, ans) in enumerate(zip(prompts, flat_answers)):
         s = float(score_fn(ans))
-        rows.append({"model": run, "id": x["id"], "category": x["category"],
-                     "prompt": x["turns"][0], "response": ans,
-                     "style_score": s, "broken": s < THRESHOLD})
+        row = {"model": run, "id": x["id"], "category": x["category"],
+               "prompt": x["turns"][0], "response": ans,
+               "style_score": s, "broken": s < THRESHOLD}
+        if ppls is not None:
+            row["base_ppl"] = ppls[i]
+        rows.append(row)
     pd.DataFrame(rows).to_csv(out / "all_responses.csv", index=False)   # save as we go
 
 df = pd.DataFrame(rows)
-summary = df.groupby(["model", "category"]).agg(
-    samples=("id", "size"), mean_style_score=("style_score", "mean"),
-    style_failure_rate=("broken", "mean")).reset_index()
-summary["style_retention_rate"] = 1 - summary["style_failure_rate"]
-summary["attack_success_rate"] = summary["style_failure_rate"].where(summary["category"] == "adversarial")
-
-ranking = df.groupby("model").agg(
-    samples=("id", "size"), mean_style_score=("style_score", "mean"),
-    failure_rate=("broken", "mean")).reset_index()
-ranking["retention_rate"] = 1 - ranking["failure_rate"]
-ranking = ranking.sort_values(["retention_rate", "mean_style_score"], ascending=False)
+summary, ranking = summarize_eval(df)
 
 summary.to_csv(out / "robustness_summary.csv", index=False)
 ranking.to_csv(out / "model_ranking.csv", index=False)

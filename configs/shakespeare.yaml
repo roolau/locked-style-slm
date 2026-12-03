@@ -28,4 +28,4 @@ threshold: 0.5   # share of sentences that must be in style; calibrate on ~100 r
 filter:
   min_overlap: 0.4       # share of the plain answer's words still present
   max_similarity: 0.95   # word similarity; 1.0 = unchanged
-filter_with_detector: true    # the lexical/agreement detector should be reliable for this style
+filter_with_detector: false   # avoid circular filtering with the eval detector (was rejecting ~76% of rewrites)
