@@ -5,8 +5,9 @@ python -m train.dpo_from_sft --style shakespeare --variant style --rank 16 --los
 
 For adversarial training, use --variant adv.
 
-The SFT adapter is merged into the base model before
-training a new DPO LoRA adapter.
+The base model is never merged. The SFT adapter is loaded twice on the same base:
+"default" (trained by DPO) and "reference" (frozen KL anchor). "reference" is deleted
+before saving, so the output is ONE rank-r LoRA that hot-swaps onto the plain base model.
 
 Based on the shared DPO training implementation.
 """
