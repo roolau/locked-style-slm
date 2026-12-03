@@ -5,8 +5,9 @@ python -m train.dpo_from_sft --style shakespeare --variant style --rank 16 --los
 
 For adversarial training, use --variant adv.
 
-The SFT adapter is merged into the base model before
-training a new DPO LoRA adapter.
+The base model is never merged. The SFT adapter is loaded twice on the same base:
+"default" (trained by DPO) and "reference" (frozen KL anchor). "reference" is deleted
+before saving, so the output is ONE rank-r LoRA that hot-swaps onto the plain base model.
 
 Based on the shared DPO training implementation.
 """
@@ -75,29 +76,36 @@ if a.pilot:                          # small trial run: subset, 1 epoch, frequen
     args.output_dir += f"-pilot-lr{args.learning_rate:g}"
 args.output_dir += "-from-sft"
 
-# Merge SFT into the starting model.
-# DPO reference will be the frozen SFT model.
-model = PeftModel.from_pretrained(
-    model, a.init_adapter
-)
-model = model.merge_and_unload()
+# Load SFT adapter unmerged: "default" is trained by DPO, "reference" stays frozen as the KL anchor.
+model = PeftModel.from_pretrained(model, a.init_adapter, is_trainable=True, adapter_name="default")
+model.load_adapter(a.init_adapter, adapter_name="reference")
+args.model_adapter_name = "default"
+args.ref_adapter_name = "reference"
 
 trainer = DPOTrainer(
     model=model,
-    ref_model=None,                  # reference = base model with the adapter switched off
+    ref_model=None,                  # uses the frozen "reference" adapter on the same base model
     args=args,
     train_dataset=ds["train"],
     eval_dataset=ds["test"],
     processing_class=tok,
-    peft_config=lora_config(a.rank),
+    peft_config=None,                # model is already a PeftModel
 )
-trainer.model.print_trainable_parameters()          # e.g. "trainable%: 1.2" at rank 16
+trainer.model.print_trainable_parameters()
 n_trainable, n_total = trainer.model.get_nb_trainable_parameters()
 
 torch.cuda.reset_peak_memory_stats()
 start = time.time()
 trainer.train()
-trainer.save_model()                 # saves only the adapter
+
+# Run final eval BEFORE removing the reference adapter (DPO eval needs it)
+final_eval = trainer.evaluate()
+
+# Drop the frozen reference copy so only the single trained LoRA is saved at the folder root
+trainer.model.set_adapter("default")
+trainer.model.delete_adapter("reference")
+trainer.model.save_pretrained(args.output_dir)
+tok.save_pretrained(args.output_dir)
 
 json.dump({"adapter": args.output_dir,
            "minutes": round((time.time() - start) / 60, 1),
@@ -105,7 +113,7 @@ json.dump({"adapter": args.output_dir,
            "trainable_params": n_trainable,
            "trainable_pct": round(100 * n_trainable / n_total, 3),
            "train_pairs": len(ds["train"]),
-           "final_eval": trainer.evaluate()},
+           "final_eval": final_eval},
           open(f"{args.output_dir}/run_info.json", "w"), indent=2)
 
 if a.push:                           # private copy in the project's Hugging Face organization

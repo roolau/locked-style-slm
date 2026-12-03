@@ -1,6 +1,7 @@
 """Runs GSM8K and MMLU with lm-evaluation-harness on one model. Works on Windows and Linux.
 
-Usage: python -m eval.capability --style yoda --variant adv --rank 16   (or --variant prompted)
+Usage: python -m eval.capability --style yoda --variant adv --rank 16   (or --variant prompted / base)
+       python -m eval.capability --style yoda --adapter adapters/yoda-sft-r16-v1 --name sft
 Owner: Nino.
 """
 import argparse
@@ -12,13 +13,26 @@ TASKS = {"gsm8k": 250, "mmlu": 20}          # mmlu: 20 questions per subject (~1
 
 p = argparse.ArgumentParser()
 p.add_argument("--style", choices=["yoda", "shakespeare"], required=True)
-p.add_argument("--variant", choices=["prompted", "style", "adv"], required=True)
+p.add_argument("--variant", choices=["base", "prompted", "style", "adv"], default=None)
 p.add_argument("--rank", type=int, default=16)
+# Added: evaluate any adapter folder (e.g. the SFT and SFT->DPO adapters) under a short run name
+p.add_argument("--adapter", default=None, help="adapter folder or Hub ID; overrides --variant")
+p.add_argument("--name", default=None, help="run name for the results folder (with --adapter)")
 a = p.parse_args()
+if not (a.variant or a.adapter):
+    p.error("give --variant or --adapter")
 
-model_args = f"pretrained={BASE_MODEL},dtype=bfloat16"
+# Changed: fp16 on GPUs without bf16 (Colab T4)
+import torch
+dtype = "bfloat16" if torch.cuda.is_bf16_supported() else "float16"
+model_args = f"pretrained={BASE_MODEL},dtype={dtype}"
 extra = []
-if a.variant == "prompted":                  # V0: base model + style system prompt
+if a.adapter:                                # Added: explicit adapter path, no system prompt
+    run = a.name or a.adapter.rstrip("/\\").split("/")[-1].split("\\")[-1]
+    model_args += f",peft={a.adapter}"
+elif a.variant == "base":                    # Added: untouched base model, no system prompt (reference)
+    run = "base"
+elif a.variant == "prompted":                # V0: base model + style system prompt
     run = "prompted"
     extra = ["--system_instruction", style_config(a.style)["system"]]
 else:                                        # trained adapter, local folder or Hub ID
