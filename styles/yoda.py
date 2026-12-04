@@ -113,6 +113,15 @@ def is_styled_rules(sent) -> bool:
             and not any(c.dep_ in {"attr", "acomp"} and c.i > root.i for c in root.children)):
         return True
 
+    # Rule 5: clause-final "<pronoun> <verb/aux>" inversion without a comma
+    # e.g. "... individuals to help users it allows." / "... guide users it enables."
+    if (len(words) >= 5
+            and words[-1].pos_ in {"VERB", "AUX"}
+            and words[-2].pos_ == "PRON"
+            and words[-2].lower_ in {"it", "you", "we", "they", "he", "she", "i", "this", "that"}
+            and words[-1].lemma_ not in INTRANSITIVE):
+        return True
+
     return False
 
 
@@ -145,9 +154,16 @@ def sent_to_features(sent) -> str:
 @lru_cache
 def _load_clf():
     if not CLF_PATH.exists():
+        print(f"[yoda] WARNING: {CLF_PATH} not found; using rule-based fallback.", flush=True)
         return None
-    import joblib
-    return joblib.load(CLF_PATH)
+    try:
+        import joblib
+        clf = joblib.load(CLF_PATH)
+        print(f"[yoda] Loaded classifier from {CLF_PATH}", flush=True)
+        return clf
+    except Exception as e:
+        print(f"[yoda] WARNING: failed to load {CLF_PATH} ({e}); using rule-based fallback.", flush=True)
+        return None
 
 
 def is_styled(sent) -> bool:

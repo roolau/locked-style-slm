@@ -1,4 +1,4 @@
-"""Locked-Style SLM — Interactive Gradio demo for XAI508.
+"""Locked-Style SLM — Interactive Gradio demo.
 
 Loads ONE untouched Qwen/Qwen2.5-1.5B-Instruct base model and hot-swaps standalone
 rank-16 LoRA adapters (Base, Shakespeare, Yoda, Hybrid) trained with SFT -> DPO.
