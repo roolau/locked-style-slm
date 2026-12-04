@@ -20,6 +20,7 @@ p.add_argument("--adapter", default=None, help="adapter folder or Hub ID; overri
 p.add_argument("--name", default=None, help="run name for the results folder (with --adapter)")
 p.add_argument("--tasks", default="gsm8k,mmlu", help="comma-separated subset of tasks (default: gsm8k,mmlu)")
 p.add_argument("--limit", type=int, default=None, help="override sample limit for selected tasks (e.g. 20 for quick check)")
+p.add_argument("--max-gen-toks", type=int, default=None, help="override generation token cap via lm-eval --gen_kwargs (e.g. 512)")
 p.add_argument("--log-samples", action="store_true", help="save per-question generations (always enabled for gsm8k)")
 a = p.parse_args()
 if not (a.variant or a.adapter):
@@ -52,6 +53,8 @@ for task in selected:
            "--apply_chat_template", "--fewshot_as_multiturn",
            "--batch_size", "8", "--seed", str(SEED),
            "--output_path", str(RESULTS / a.style / run / "capability"), *extra]
+    if a.max_gen_toks is not None:
+        cmd += ["--gen_kwargs", f"max_gen_toks={a.max_gen_toks}"]
     if a.log_samples or task == "gsm8k":
         cmd.append("--log_samples")
     print(" ".join(cmd[:12]), "...")
