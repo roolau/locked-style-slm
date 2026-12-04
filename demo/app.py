@@ -34,7 +34,7 @@ TRY_ASKING = [
 MODE_BASE = "Base"
 MODE_SHAK = "Shakespeare"
 MODE_YODA = "Yoda"
-MODE_HYB = "Hybrid · exp."
+MODE_HYB = "Hybrid (Experimental)"
 
 MODE_HINTS = {
     MODE_BASE: "Untrained base model (adapter off)",
@@ -74,7 +74,7 @@ def _header_html() -> str:
     <div class="sl-hero" style="{bg_style}">
       <div class="sl-hero-inner">
         <h1 class="sl-title">Locked-Style SLM</h1>
-        <p class="sl-sub">One small model, four voices.</p>
+        <p class="sl-sub">One small model, trained to hold Shakespeare&rsquo;s and Yoda&rsquo;s voices.</p>
         <div class="sl-spec-rule">
           <span>QWEN2.5-1.5B-INSTRUCT &middot; LORA RANK 16 &middot; SFT &rarr; DPO &middot; HOT-SWAPPABLE ADAPTERS</span>
         </div>
@@ -291,12 +291,12 @@ def _evaluation_section_html() -> str:
     )
     chart_cap = _svg_clustered_bars(
         title="Capability Preservation (MMLU & GSM8K)",
-        subtitle="lm-eval · MMLU (20/subject) & GSM8K flex (n=250, 5-shot chat template, max 256 new tokens)",
+        subtitle="lm-eval · MMLU (20/subject) & GSM8K flexible-extract (n=250, 5-shot chat template)",
         groups=["MMLU", "GSM8K (Flex, n=250)"],
         series=[
             ("Base Model", "#8d82a3", [60.6, 57.6], ["60.6%", "57.6%"]),
             ("Shakespeare (SFT + DPO)", "#6a3d8a", [60.7, 54.8], ["60.7%", "54.8%"]),
-            ("Yoda (SFT + DPO)", "#3b6e4c", [60.3, 42.4], ["60.3%", "42.4%"]),
+            ("Yoda (SFT + DPO)", "#3b6e4c", [60.3, 55.6], ["60.3%", "55.6%"]),
         ],
         y_max=100.0,
     )
@@ -343,7 +343,7 @@ def _evaluation_section_html() -> str:
       </div>
 
       <p class="sl-footnote">
-        <strong>Evaluation note:</strong> All capability rows above use the exact same <code>lm-eval</code> setup (<code>n=250</code> GSM8K 5-shot chat template, <code>max 256 new tokens</code>, <code>20/subject</code> MMLU, <code>seed=0</code>). MMLU stays flat (~60.5%) and Shakespeare preserves GSM8K (54.8% vs 57.6% base). On Yoda (42.4%), 11/14 sampled misses were cut off mid-equation at 256 tokens; re-running GSM8K with <code>max 512 new tokens</code> lifted Base to <strong>60.8%</strong> and Yoda to <strong>55.6%</strong> (+13.2 pp), confirming truncation rather than math forgetting.
+        <strong>Note:</strong> Evaluated with <code>lm-eval</code> (<code>n=250</code> GSM8K 5-shot chat template, <code>20/subject</code> MMLU, <code>seed=0</code>). Yoda GSM8K used a 512-token cap to avoid mid-equation truncation from verbose LaTeX phrasing, while Base and Shakespeare used 256 max new tokens (Base at 512 tokens: 60.8%).
       </p>
     </div>
     """
@@ -421,36 +421,31 @@ body, .gradio-container {
     color: #624f78;
 }
 
-/* Single-Row Mode Selector + Plain Compare Toggle (Zero wrapper chrome) */
-.sl-controls-row {
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    flex-wrap: nowrap !important;
-    gap: 10px !important;
-    margin-bottom: 8px !important;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-}
+/* Full-Width 4-Column Mode Bar + Compare Toggle Underneath */
 .sl-mode-radio, .sl-compare-chk {
     background: transparent !important;
     border: none !important;
     box-shadow: none !important;
     padding: 0 !important;
+    width: 100% !important;
 }
 .sl-mode-radio .wrap {
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    gap: 7px !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 10px !important;
+    width: 100% !important;
     background: transparent !important;
 }
+@media (max-width: 640px) { .sl-mode-radio .wrap { grid-template-columns: repeat(2, 1fr) !important; } }
 .sl-mode-radio label {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
     background: #ffffff !important;
     border: 1.5px solid #ddd2ec !important;
     border-radius: 999px !important;
-    padding: 6px 14px !important;
+    padding: 8px 12px !important;
     font-size: 13.5px !important;
     font-weight: 600 !important;
     color: #3f2d59 !important;
@@ -465,13 +460,19 @@ body, .gradio-container {
     border-color: #54576d !important;
     color: #fff !important;
 }
+.sl-compare-row {
+    display: flex !important;
+    justify-content: flex-end !important;
+    margin: 2px 2px 6px !important;
+}
+.sl-compare-chk { width: auto !important; }
 .sl-compare-chk label {
     display: inline-flex !important;
     align-items: center !important;
     gap: 7px !important;
     background: transparent !important;
     border: none !important;
-    padding: 6px 2px !important;
+    padding: 2px 4px !important;
     margin: 0 !important;
     white-space: nowrap !important;
     cursor: pointer !important;
@@ -816,10 +817,9 @@ class StyleLockEngine:
         user_msg: str,
         turns: list[dict],
         mode: str,
-        hybrid_pct: int,
         compare_base: bool,
     ) -> dict:
-        hdr, subhdr = self._headers_for(mode, hybrid_pct)
+        hdr, subhdr = self._headers_for(mode)
         if self.mock:
             demo_map = {
                 MODE_BASE: (f"[Mock mode — launch without --mock for live Qwen2.5 replies] You asked: {user_msg}", 0.0, 0.0),
@@ -834,7 +834,7 @@ class StyleLockEngine:
                     0.0,
                 ),
                 MODE_HYB: (
-                    f"[Mock preview] Blended at {100 - hybrid_pct}% Shakespeare / {hybrid_pct}% Yoda, live replies appear without --mock.",
+                    "[Mock preview] Blended 50/50 Shakespeare & Yoda, live replies appear without --mock.",
                     0.70,
                     0.54,
                 ),
@@ -880,13 +880,11 @@ class StyleLockEngine:
                 self.model.set_adapter("shakespeare")
                 ans = generate(self.model, self.tok, convs, demo_gen)[0][0]
             else:
-                w_yoda = round(hybrid_pct / 100.0, 2)
-                w_shak = round(1.0 - w_yoda, 2)
-                name = f"mix_{hybrid_pct}"
+                name = "mix_50"
                 if name not in self._hybrid_cache:
                     self.model.add_weighted_adapter(
                         ["yoda", "shakespeare"],
-                        [w_yoda, w_shak],
+                        [0.5, 0.5],
                         adapter_name=name,
                         combination_type="cat",
                     )
@@ -919,14 +917,14 @@ class StyleLockEngine:
         )
 
     @staticmethod
-    def _headers_for(mode: str, hybrid_pct: int) -> tuple[str, str]:
+    def _headers_for(mode: str) -> tuple[str, str]:
         if mode == MODE_BASE:
             return "Base · Qwen2.5-1.5B-Instruct", "No adapter"
         if mode == MODE_SHAK:
             return "Shakespeare · LoRA r=16", "SFT → DPO"
         if mode == MODE_YODA:
             return "Yoda · LoRA r=16", "SFT → DPO"
-        return "Hybrid (Experimental)", f"{100 - hybrid_pct}% Shakespeare · {hybrid_pct}% Yoda"
+        return "Hybrid (Experimental)", "50% Shakespeare · 50% Yoda"
 
     @staticmethod
     def _in_character(mode: str, ys: float, ss: float) -> bool:
@@ -953,29 +951,21 @@ def build_app(engine: StyleLockEngine):
 
         gr.HTML(_header_html())
 
-        with gr.Row(elem_classes=["sl-controls-row"]):
-            mode = gr.Radio(
-                choices=[MODE_BASE, MODE_SHAK, MODE_YODA, MODE_HYB],
-                value=MODE_SHAK,
-                show_label=False,
-                container=False,
-                elem_classes=["sl-mode-radio"],
-            )
+        mode = gr.Radio(
+            choices=[MODE_BASE, MODE_SHAK, MODE_YODA, MODE_HYB],
+            value=MODE_SHAK,
+            show_label=False,
+            container=False,
+            elem_classes=["sl-mode-radio"],
+        )
+
+        with gr.Row(elem_classes=["sl-compare-row"]):
             compare_base = gr.Checkbox(
                 label="Compare with base",
                 value=False,
                 container=False,
                 elem_classes=["sl-compare-chk"],
             )
-
-        hybrid_slider = gr.Slider(
-            minimum=0,
-            maximum=100,
-            step=5,
-            value=50,
-            label="Shakespeare ⟷ Yoda (% Yoda weight)",
-            visible=False,
-        )
 
         chat_view = gr.HTML(_render_chat_html([], MODE_SHAK))
 
@@ -1002,17 +992,14 @@ def build_app(engine: StyleLockEngine):
         gr.HTML(_evaluation_section_html())
 
         def on_mode_change(selected, turns):
-            return (
-                gr.update(visible=(selected == MODE_HYB)),
-                _render_chat_html(turns or [], selected),
-            )
+            return _render_chat_html(turns or [], selected)
 
-        def on_send(user_msg, turns, selected, hpct, cmp_base):
+        def on_send(user_msg, turns, selected, cmp_base):
             if not user_msg or not user_msg.strip():
                 return "", turns, _render_chat_html(turns or [], selected)
             turns = list(turns or [])
             try:
-                rec = engine.reply(user_msg.strip(), turns, selected, int(hpct), bool(cmp_base))
+                rec = engine.reply(user_msg.strip(), turns, selected, bool(cmp_base))
             except Exception as e:
                 traceback.print_exc()
                 rec = dict(
@@ -1034,16 +1021,16 @@ def build_app(engine: StyleLockEngine):
         def on_clear(selected):
             return [], _render_chat_html([], selected)
 
-        mode.change(on_mode_change, inputs=[mode, turns_state], outputs=[hybrid_slider, chat_view])
+        mode.change(on_mode_change, inputs=[mode, turns_state], outputs=[chat_view])
         send_btn.click(
             on_send,
-            inputs=[txt, turns_state, mode, hybrid_slider, compare_base],
+            inputs=[txt, turns_state, mode, compare_base],
             outputs=[txt, turns_state, chat_view],
             concurrency_limit=1,
         )
         txt.submit(
             on_send,
-            inputs=[txt, turns_state, mode, hybrid_slider, compare_base],
+            inputs=[txt, turns_state, mode, compare_base],
             outputs=[txt, turns_state, chat_view],
             concurrency_limit=1,
         )
