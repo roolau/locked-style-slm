@@ -87,6 +87,25 @@ def _num(v) -> str:
     return "—" if v is None or pd.isna(v) else f"{v:.2f}"
 
 
+def _load_dpo_only(style: str) -> dict:
+    path = RESULTS / style / "eval40-dpo-only" / "all_responses.csv"
+    if not path.exists():
+        return {}
+    df = pd.read_csv(path)
+    df = df[df["model"] == "dpo_only"]
+    if df.empty:
+        return {}
+    if style == "shakespeare":
+        from styles.shakespeare_v6 import score_v6
+        df = df.copy()
+        df["style_score"] = [score_v6(r) for r in df["response"]]
+        df["broken"] = df["style_score"] < 0.5
+    return {
+        "ret40": 1.0 - float(df["broken"].mean()),
+        "med_ppl": float(df["base_ppl"].median()) if "base_ppl" in df.columns else float("nan"),
+    }
+
+
 def main():
     lines = [
         "# Unified Results Table (Yoda & Shakespeare v2)",
@@ -98,6 +117,7 @@ def main():
         e40 = _load_eval40(style, folder)
         mt = _load_mt(style)
         cap = _load_cap(style)
+        dpo_only = _load_dpo_only(style)
         label = "Yoda" if style == "yoda" else "Shakespeare (V6)"
         for m in MODELS:
             e = e40.get(m, {})
@@ -107,6 +127,11 @@ def main():
                 f"| {label} | `{m}` | {_pct(e.get('ret40'))} | {_pct(r.get('mt_ret'))} | "
                 f"{_pct(r.get('t3_ret'))} | {_num(e.get('med_ppl'))} | "
                 f"{_pct(c.get('gsm_flex'))} | {_pct(c.get('gsm_strict'))} | {_pct(c.get('mmlu'))} |"
+            )
+        if dpo_only:
+            lines.append(
+                f"| {label} | `dpo_only` | {_pct(dpo_only.get('ret40'))} | — | — | "
+                f"{_num(dpo_only.get('med_ppl'))} | — | — | — |"
             )
 
     out_path = RESULTS / "summary_table.md"
