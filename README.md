@@ -4,6 +4,16 @@ Post-training a small language model (**Qwen2.5-1.5B-Instruct**) with standalone
 
 Built by [@roolau](https://github.com/roolau) & [@ninobaga21](https://github.com/ninobaga21).
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/roolau/locked-style-slm/blob/main/demo/colab_demo.ipynb)
+
+---
+
+## Try the Interactive Demo (Free Colab T4 — No Setup Needed)
+
+1. Open [`demo/colab_demo.ipynb`](https://colab.research.google.com/github/roolau/locked-style-slm/blob/main/demo/colab_demo.ipynb) in Google Colab.
+2. Go to **Runtime → Change runtime type → T4 GPU**, then click **Runtime → Run all**.
+3. The notebook automatically downloads the two pre-trained LoRA adapters from [Google Drive](https://drive.google.com/drive/folders/1rMZKWOsCKwYWErURpNMmizfo7EP8vLum) (no Drive mount or shortcut needed) and prints a public **`https://xxxx.gradio.live`** link in the last cell. *(If `NGROK_AUTHTOKEN` is set in Colab Secrets, it publishes to the fixed ngrok static domain instead.)*
+
 ---
 
 ## Architecture & Key Findings
